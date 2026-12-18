@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sohrabi_app_name">Sohrabi</string>
+    <string name="sohrabi_connecting_text">Connecting securely…</string>
+    <string name="sohrabi_reconnecting_text">Self-healing the tunnel…</string>
+    <string name="sohrabi_error_text">Connection failed</string>
+    <string name="sohrabi_blocked_text">Connection failed — VPN-routed traffic is blocked until retry or disconnect</string>
+    <string name="sohrabi_stop">Disconnect</string>
+</resources>

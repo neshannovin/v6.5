@@ -1,0 +1,400 @@
+name: Sohrabi Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sohrabi-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_CHANNEL: stable
+  NDK_VERSION: "28.2.13676358"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+  # Set repository variable AETHER_REF to an audited tag for reproducible optional cores.
+  AETHER_REF: ${{ vars.AETHER_REF || 'main' }}
+
+jobs:
+  core:
+    name: Core tests (Go)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache-dependency-path: core/go.mod
+      - name: Resolve modules (including Xray)
+        run: go mod tidy
+      - name: Build everything
+        run: go build ./...
+      - name: Sohrabi tests (blocking)
+        run: go test -count=1 ./sohrabi/... ./mobile/... ./internal/dnscache/... ./internal/fakedns/... ./internal/config/... ./internal/logger/...
+      - name: Full upstream suite
+        continue-on-error: true
+        run: go test -count=1 -timeout 25m ./...
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    env:
+      NATIVE_PLATFORM: android
+    steps:
+      - name: Reclaim runner disk (keep Android SDK and tool cache)
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker system prune --all --force --volumes || true
+          df -h
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache-dependency-path: core/go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - uses: android-actions/setup-android@v3
+        with:
+          # The legacy 'tools' package no longer exists in cmdline-tools 16+.
+          packages: platform-tools
+      - name: Install common Android NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;$NDK_VERSION"
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ndk="$sdk/ndk/$NDK_VERSION"
+          test -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          # Hosted runners carry other NDKs; only the version above is used.
+          find "$sdk/ndk" -mindepth 1 -maxdepth 1 -type d ! -name "$NDK_VERSION" -exec rm -rf {} +
+          df -h
+      - name: Generate Flutter platform host
+        working-directory: app
+        run: |
+          flutter create --org app --project-name sohrabi --platforms android .
+          if grep -q "MyApp" test/widget_test.dart 2>/dev/null; then rm -f test/widget_test.dart; fi
+          python3 tool/patch_platforms.py android
+          python3 tool/fetch_fonts.py
+      - name: Clone optional Aether source (includes quiche submodules)
+        if: ${{ vars.ANDROID_EXTRAS == 'on' }}
+        continue-on-error: true
+        run: bash scripts/native/fetch-aether.sh
+      - name: Install optional Rust Android targets
+        if: ${{ vars.ANDROID_EXTRAS == 'on' }}
+        continue-on-error: true
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install native build prerequisites
+        if: ${{ vars.ANDROID_EXTRAS == 'on' }}
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build nasm clang libclang-dev pkg-config
+      - name: Build optional Aether CLI for all three ABIs
+        if: ${{ vars.ANDROID_EXTRAS == 'on' }}
+        continue-on-error: true
+        run: bash scripts/native/build-aether-android.sh
+      - name: Build optional Psiphon CLI for all three ABIs
+        if: ${{ vars.ANDROID_EXTRAS == 'on' }}
+        continue-on-error: true
+        run: bash scripts/native/build-psiphon-android.sh
+      - name: Fetch optional signed Psiphon server list
+        if: ${{ vars.ANDROID_EXTRAS == 'on' }}
+        continue-on-error: true
+        run: bash scripts/native/fetch-psiphon-servers.sh
+      - name: Fetch optional Iran routing databases
+        continue-on-error: true
+        run: |
+          python3 scripts/native/fetch-routing-assets.py
+          mkdir -p app/android/app/src/main/assets/xray
+          cp .native-dist/routing/* app/android/app/src/main/assets/xray/
+      - name: Stage application and optional native notices in APK assets
+        run: |
+          mkdir -p app/android/app/src/main/assets/sohrabi/licenses
+          cp LICENSE app/android/app/src/main/assets/sohrabi/licenses/Sohrabi-GPL-3.0.txt
+          cp NOTICE.md app/android/app/src/main/assets/sohrabi/licenses/
+          cp -R LICENSES/. app/android/app/src/main/assets/sohrabi/licenses/
+          if [ -d .native-dist/android/LICENSES ]; then
+            mkdir -p app/android/app/src/main/assets/sohrabi/licenses
+            cp -R .native-dist/android/LICENSES/. app/android/app/src/main/assets/sohrabi/licenses/
+          fi
+      - name: Build Go core AAR (Xray + gomobile + tun2socks)
+        working-directory: core
+        run: |
+          go mod tidy
+          # Keep bind in go.mod until binding; tidy after go get removes it!
+          go get golang.org/x/mobile/bind@latest
+          mobile_version="$(go list -m -f '{{.Version}}' golang.org/x/mobile)"
+          go install "golang.org/x/mobile/cmd/gomobile@$mobile_version"
+          go install "golang.org/x/mobile/cmd/gobind@$mobile_version"
+          mkdir -p ../app/android/app/libs
+          trap 'go clean -cache; df -h' EXIT
+          df -h
+          gomobile init
+          gomobile bind -v -target=android/arm64 \
+            -androidapi 29 -javapkg=app.sohrabi.core \
+            -trimpath -ldflags="-s -w -X sohrabi-core/internal/version.BuildVersion=sohrabi-${GITHUB_REF_NAME}" \
+            -o ../app/android/app/libs/sohrabi.aar ./mobile
+          ls -la ../app/android/app/libs
+      - name: Remove native intermediates before Gradle
+        if: always()
+        run: |
+          rm -rf .native-src .native-build
+          go clean -cache
+          df -h
+      - name: Flutter dependencies and icons
+        working-directory: app
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons || echo "icon generation skipped"
+      - name: Android networking regression tests (blocking)
+        working-directory: app
+        run: flutter test test/subscription_test.dart test/catalog_seed_test.dart
+      - name: Flutter build (split and universal APKs in one Gradle pass)
+        working-directory: app
+        run: |
+          df -h
+          # patch_platforms enables universalApk alongside the three ABI splits.
+          flutter build apk --release --split-per-abi --target-platform android-arm64
+          df -h
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          cp app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/Sohrabi-android-arm64-v8a.apk
+      - name: List packaged native cores
+        run: |
+          for apk in dist/*.apk; do
+            echo "Native entries: $apk"
+            unzip -Z1 "$apk" | grep '^lib/' || true
+          done
+          echo "Optional core absence is normal; runtime capabilities must gate Aether/Psiphon."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sohrabi-android
+          path: dist/*.apk
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: sohrabi-native-notices-android
+          path: .native-dist/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    env:
+      NATIVE_PLATFORM: windows
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache-dependency-path: core/go.mod
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Build Go sidecar
+        working-directory: core
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+          GOOS: windows
+          GOARCH: amd64
+        run: |
+          go mod tidy
+          go build -trimpath -ldflags "-s -w -H windowsgui -X sohrabi-core/internal/version.BuildVersion=sohrabi-${GITHUB_REF_NAME}" -o sohrabi-core.exe ./cmd/sohrabi-core
+      - name: Clone optional Aether source
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/native/fetch-aether.sh
+      - name: Set up optional Rust MSVC toolchain
+        continue-on-error: true
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Set up MSVC environment
+        continue-on-error: true
+        uses: ilammy/msvc-dev-cmd@v1
+      # Match patterniha/Aether .github/workflows/release.yml desktop prerequisites.
+      - name: Install CMake and Ninja
+        continue-on-error: true
+        uses: lukka/get-cmake@latest
+      - name: Install NASM
+        continue-on-error: true
+        uses: ilammy/setup-nasm@v1
+      - name: Configure LLVM for BoringSSL bindgen
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $llvm = "C:\Program Files\LLVM\bin"
+          if (!(Test-Path "$llvm\libclang.dll")) {
+            throw "Runner LLVM/libclang is missing; install LLVM before building Aether."
+          }
+          "LIBCLANG_PATH=$llvm" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $llvm | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Build optional Aether CLI (MSVC)
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/native/build-aether-windows.sh
+      - name: Build optional Psiphon CLI
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/native/build-psiphon-windows.sh
+      - name: Checksum-verified official Aether/Psiphon fallback
+        continue-on-error: true
+        shell: bash
+        run: python scripts/native/fetch-aether-windows-release.py
+      - name: Report optional Windows core availability
+        shell: pwsh
+        run: |
+          foreach ($name in @("aether.exe", "psiphon-tunnel-core.exe")) {
+            if (!(Test-Path ".native-dist/windows/$name") -and !(Test-Path ".native-dist/windows/pt/$name")) {
+              Write-Output "::warning::$name is absent; the default Aether chain will be unavailable."
+            } else {
+              $binary = ".native-dist/windows/$name"
+              if (!(Test-Path $binary)) { $binary = ".native-dist/windows/pt/$name" }
+              Get-Item $binary | Select-Object Name, Length
+              Get-FileHash $binary -Algorithm SHA256
+            }
+          }
+      - name: Fetch optional signed Psiphon server list
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/native/fetch-psiphon-servers.sh
+      - name: Fetch optional Iran routing databases
+        continue-on-error: true
+        shell: bash
+        run: python scripts/native/fetch-routing-assets.py
+      - name: Generate Flutter platform host
+        working-directory: app
+        shell: bash
+        run: |
+          flutter create --org app --project-name sohrabi --platforms windows .
+          if grep -q "MyApp" test/widget_test.dart 2>/dev/null; then rm -f test/widget_test.dart; fi
+          python tool/patch_platforms.py windows
+          python tool/fetch_fonts.py
+      - name: Flutter build
+        working-directory: app
+        shell: bash
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons || echo "icon generation skipped; native Windows ICO is patched separately"
+          # flutter_launcher_icons may rewrite Runner.rc/app_icon.ico; enforce
+          # the branded native Windows PE icon immediately before compilation.
+          python tool/patch_platforms.py windows
+          flutter build windows --release
+      - name: Package
+        shell: pwsh
+        run: |
+          $rel = "app/build/windows/x64/runner/Release"
+          Copy-Item core/sohrabi-core.exe $rel/
+          # App-local MSVC runtime: Aether/BoringSSL and Flutter must not depend
+          # on a developer's globally installed Visual C++ redistributable.
+          if ($env:VCToolsRedistDir) {
+            Get-ChildItem "$env:VCToolsRedistDir/x64/Microsoft.VC*.CRT/*.dll" -ErrorAction SilentlyContinue |
+              ForEach-Object { Copy-Item $_.FullName $rel/ -Force }
+          }
+          if (Test-Path .native-dist/windows) {
+            Get-ChildItem .native-dist/windows | ForEach-Object {
+              Copy-Item $_.FullName $rel/ -Recurse -Force
+            }
+          }
+          if ((Test-Path .native-dist/routing/geoip.dat) -and (Test-Path .native-dist/routing/geosite.dat)) {
+            Copy-Item .native-dist/routing/geoip.dat $rel/
+            Copy-Item .native-dist/routing/geosite.dat $rel/
+            Copy-Item .native-dist/routing/rules-metadata.json "$rel/xray-rules-metadata.json"
+          }
+          Copy-Item LICENSE $rel/LICENSE.txt
+          Copy-Item NOTICE.md $rel/NOTICE.md
+          New-Item -ItemType Directory -Force "$rel/LICENSES" | Out-Null
+          Copy-Item LICENSES/* "$rel/LICENSES/" -Force
+          New-Item -ItemType Directory -Force "$rel/tools" | Out-Null
+          Copy-Item scripts/windows/scoped-kill-switch.ps1 "$rel/tools/"
+          Copy-Item app/assets/fonts/OFL.txt "$rel/LICENSES/Vazirmatn-OFL.txt"
+          if (Test-Path .native-dist/routing/Loyalsoldier-LICENSE.txt) {
+            Copy-Item .native-dist/routing/Loyalsoldier-LICENSE.txt "$rel/LICENSES/"
+            Copy-Item .native-dist/routing/ROUTING-DATA-NOTICE.txt "$rel/LICENSES/"
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$rel/*" -DestinationPath dist/Sohrabi-windows-x64.zip -Force
+      - name: Installer (Inno Setup)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DSourceDir="$PWD\app\build\windows\x64\runner\Release" /DOutDir="$PWD\dist" installer\sohrabi.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sohrabi-windows
+          path: dist/*
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: sohrabi-native-notices-windows
+          path: .native-dist/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, android, windows]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: sohrabi-android
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: sohrabi-windows
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: native-source
+          pattern: sohrabi-native-notices-*
+      - name: Collect optional corresponding source archives
+        run: |
+          if [ -d native-source ]; then
+            find native-source -type f -name '*.tar.gz' -exec cp {} dist/ \;
+          fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

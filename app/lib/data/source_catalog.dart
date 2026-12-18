@@ -1,0 +1,173 @@
+import '../models/profile.dart';
+import '../models/subscription.dart';
+
+/// Built-in subscription catalog (from the user's link list). Only a small,
+/// high-signal default set is enabled to keep RAM, battery and data low;
+/// everything else is one tap away on the Techniques page.
+class CatalogSource {
+  const CatalogSource(this.group, this.name, this.url, {this.defaultOn = false, this.limit = 300});
+  final String group;
+  final String name;
+  final String url;
+  final bool defaultOn;
+  final int limit;
+}
+
+const userPanelUrl = 'https://ligu-uk8r.dejavu78.workers.dev/sub/6ca257a598520f842c5184760afc9661';
+
+const catalogSources = <CatalogSource>[
+  CatalogSource('Dev.Cop Panel', 'Worker subscription (CDN)', userPanelUrl, defaultOn: true, limit: 200),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Hysteria2', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Hysteria2.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'ShadowSocks', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/ShadowSocks.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'ShadowSocksR', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/ShadowSocksR.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Trojan', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Trojan.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Tuic', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Tuic.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Vless', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Vless.txt', defaultOn: true, limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Vmess', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Vmess.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'WireGuard', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/WireGuard.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Albania', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Albania.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Australia', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Australia.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Canada', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Canada.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'China', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/China.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Finland', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Finland.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'France', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/France.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Germany', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Germany.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Indonesia', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Indonesia.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Iran', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Iran.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Japan', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Japan.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Netherlands', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Netherlands.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Singapore', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Singapore.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Turkey', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Turkey.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'UAE', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/UAE.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'UK', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/UK.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'USA', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/USA.txt', limit: 400),
+  CatalogSource('Argh94 · V2RayAutoConfig', 'Vietnam', 'https://raw.githubusercontent.com/Argh94/V2RayAutoConfig/refs/heads/main/configs/Vietnam.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'All Configs', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_Sub.txt', limit: 600),
+  CatalogSource('barry-far · V2ray-config', 'All Configs (Base64)', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/All_Configs_base64_Sub.txt', limit: 600),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 1', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub1.txt', defaultOn: true, limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 2', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub2.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 3', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub3.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 4', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub4.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 5', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub5.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 6', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub6.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 7', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub7.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Subscription 8', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub8.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Vmess', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vmess.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Vless', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vless.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'Trojan', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/trojan.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'ShadowSocks', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/ss.txt', limit: 400),
+  CatalogSource('barry-far · V2ray-config', 'ShadowSocksR', 'https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/ssr.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'All Protocols (+7500 configs)', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/all_sub.txt', limit: 600),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'Super Subscription (بهترین‌ها بر اساس تست)', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/super-sub.txt', defaultOn: true, limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub1.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub1.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub2.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub2.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub3.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub3.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub4.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub4.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub5.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub5.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub6.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub6.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub7.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub7.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub8.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub8.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub9.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub9.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub10.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub10.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub11.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub11.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub12.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub12.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub13.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub13.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub14.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub14.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub15.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub15.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub16.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub16.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub17.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub17.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub18.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub18.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub19.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub19.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub20.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub20.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub21.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub21.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub22.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub22.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub23.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub23.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub24.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub24.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub25.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub25.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub26.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub26.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub27.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub27.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub28.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub28.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub29.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub29.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub30.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub30.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub31.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub31.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub32.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub32.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub33.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub33.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub34.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub34.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub35.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub35.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub36.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub36.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub37.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub37.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub38.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub38.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'sub39.txt', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub39.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'Hysteria2 (پیشنهادی)', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/filtered/subs/hysteria2.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'VMess', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/filtered/subs/vmess.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'VLess', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/filtered/subs/vless.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'Trojan', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/filtered/subs/trojan.txt', limit: 400),
+  CatalogSource('MatinGhanbari · v2ray-configs', 'Shadowsocks', 'https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/filtered/subs/ss.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'top100.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/top100.txt', defaultOn: true, limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'verified/configs.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt', defaultOn: true, limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'verified/configs_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'verified/clash.yaml', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/clash.yaml', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'verified/singbox.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/singbox.json', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'fast/configs.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/fast/configs.txt', defaultOn: true, limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'fast/configs_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/fast/configs_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'fast/clash.yaml', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/fast/clash.yaml', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'fast/singbox.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/fast/singbox.json', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'secure/configs.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/secure/configs.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'secure/configs_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/secure/configs_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'secure/clash.yaml', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/secure/clash.yaml', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'secure/singbox.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/secure/singbox.json', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'google/configs.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/google/configs.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'google/configs_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/google/configs_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'google/clash.yaml', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/google/clash.yaml', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'google/singbox.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/google/singbox.json', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'all/configs.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/all/configs.txt', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'all/configs_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/all/configs_base64.txt', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'all/clash.yaml', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/all/clash.yaml', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'all/singbox.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/all/singbox.json', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'heavy/configs.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/heavy/configs.txt', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'heavy/configs_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/heavy/configs_base64.txt', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'heavy/clash.yaml', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/heavy/clash.yaml', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'heavy/singbox.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/heavy/singbox.json', limit: 600),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'light/configs.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/light/configs.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'light/configs_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/light/configs_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'light/clash.yaml', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/light/clash.yaml', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'light/singbox.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/light/singbox.json', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/vless.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/vless.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/vless_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/vless_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/vmess.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/vmess.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/vmess_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/vmess_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/trojan.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/trojan.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/trojan_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/trojan_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/shadowsocks.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/shadowsocks.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/shadowsocks_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/shadowsocks_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/shadowsocksr.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/shadowsocksr.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/shadowsocksr_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/shadowsocksr_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/hysteria2.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/hysteria2.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/hysteria2_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/hysteria2_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/tuic.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/tuic.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/tuic_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/tuic_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/socks.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/socks.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'protocols/socks_base64.txt', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/socks_base64.txt', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'index.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/index.json', limit: 400),
+  CatalogSource('0xRadikal · Free-v2ray-Configs', 'health.json', 'https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/health.json', limit: 400),
+];
+
+
+/// Adds the small high-signal default set without duplicating subscriptions.
+/// The caller persists a catalog version so users can still remove a source
+/// intentionally after the migration has completed.
+bool seedDefaultSubscriptions(List<Subscription> subscriptions) {
+  var changed = false;
+  for (final source in catalogSources.where((item) => item.defaultOn)) {
+    if (subscriptions.any((saved) => saved.url == source.url)) continue;
+    subscriptions.add(Subscription(
+      id: Profile.newId(),
+      url: source.url,
+      name: source.name,
+      group: source.group,
+      limit: source.limit,
+    ));
+    changed = true;
+  }
+  return changed;
+}

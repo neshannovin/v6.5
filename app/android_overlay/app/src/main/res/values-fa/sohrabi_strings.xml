@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sohrabi_app_name">سهرابی</string>
+    <string name="sohrabi_connecting_text">در حال اتصال امن…</string>
+    <string name="sohrabi_reconnecting_text">در حال خودترمیمی تونل…</string>
+    <string name="sohrabi_error_text">خطای اتصال</string>
+    <string name="sohrabi_blocked_text">خطای اتصال؛ ترافیک داخل VPN تا تلاش مجدد یا قطع اتصال مسدود است</string>
+    <string name="sohrabi_stop">قطع اتصال</string>
+</resources>
